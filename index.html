@@ -1,0 +1,707 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>크리스마스 원판 돌리기</title>
+<meta property="og:title" content="🎄 크리스마스 원판 돌리기" />
+<meta property="og:description" content="캐롤과 함께 크리스마스에 하기 좋은 일을 휙 돌려 골라 봐요!" />
+<meta property="og:type" content="website" />
+<style>
+  :root {
+    --bg: #ffffff;
+    --surface: #f6f6f7;
+    --line: #e6e6e9;
+    --ink: #16161a;
+    --muted: #6e6e77;
+    --red: #d93848;
+    --green: #1e8259;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; min-height: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+    overflow-x: hidden;
+  }
+  .wrap {
+    max-width: 900px; margin: 0 auto;
+    padding: max(20px, env(safe-area-inset-top)) 16px calc(36px + env(safe-area-inset-bottom));
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; margin-bottom: 18px;
+  }
+  h1 {
+    margin: 0; font-size: 21px; font-weight: 800; letter-spacing: -0.02em;
+  }
+  .hdr-btns { display: flex; gap: 6px; align-items: center; }
+  .sound-btn {
+    min-width: 44px; height: 40px; padding: 0 12px;
+    border-radius: 999px; border: 1px solid var(--line);
+    background: var(--bg); color: var(--ink);
+    font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .sound-btn.on {
+    background: var(--red); color: #fff; border-color: var(--red);
+  }
+  .sound-btn:active { background: var(--surface); }
+
+  .layout {
+    display: grid; grid-template-columns: 1fr; gap: 24px;
+  }
+  @media (min-width: 780px) {
+    .layout { grid-template-columns: 1.05fr 0.95fr; align-items: start; }
+  }
+
+  .stage-box { min-width: 0; }
+  .wheel-stage {
+    position: relative; width: 100%; max-width: 360px;
+    aspect-ratio: 1 / 1; margin: 8px auto 18px;
+  }
+  .pointer {
+    position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
+    width: 0; height: 0; z-index: 4;
+    border-left: 14px solid transparent;
+    border-right: 14px solid transparent;
+    border-top: 26px solid var(--ink);
+  }
+  canvas#wheel {
+    width: 100%; height: 100%; display: block;
+    border-radius: 50%;
+    cursor: pointer;
+  }
+  .hub {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: 60px; height: 60px; border-radius: 50%;
+    background: var(--bg); border: 2.5px solid var(--ink);
+    color: var(--ink); font-weight: 800; font-size: 14px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; z-index: 3;
+  }
+  .hub:active { transform: translate(-50%, -50%) scale(0.95); }
+
+  .spin-btn {
+    width: 100%; min-height: 50px; border: 0; border-radius: 12px;
+    background: var(--red); color: #fff;
+    font-size: 16px; font-weight: 700; cursor: pointer;
+  }
+  .spin-btn:disabled { opacity: 0.4; cursor: default; }
+  .spin-btn:active:not(:disabled) { transform: scale(0.98); }
+
+  .meta-row {
+    margin-top: 10px; display: flex; align-items: center; justify-content: space-between;
+    font-size: 13px; color: var(--muted);
+  }
+  .meta-row label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+
+  .result {
+    margin-top: 14px; padding: 14px 16px; border-radius: 12px;
+    background: var(--surface); border: 1px solid var(--line);
+    text-align: center; display: none;
+  }
+  .result.show { display: block; animation: pop 0.22s ease-out; }
+  .result-label { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .result-text { font-size: 20px; font-weight: 800; margin: 4px 0 10px; word-break: keep-all; }
+  .result-actions { display: flex; gap: 8px; justify-content: center; }
+
+  @keyframes pop {
+    0% { opacity: 0; transform: scale(0.95); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+
+  .btn-sm {
+    min-height: 36px; padding: 0 12px; border-radius: 8px;
+    border: 1px solid var(--line); background: var(--bg);
+    color: var(--ink); font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .btn-sm.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .btn-sm:active { opacity: 0.8; }
+
+  .side { min-width: 0; }
+  .presets { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .add-form { display: flex; gap: 8px; margin-bottom: 14px; }
+  .add-form input {
+    flex: 1; min-width: 0; min-height: 44px; padding: 0 12px;
+    border-radius: 10px; border: 1px solid var(--line);
+    background: var(--surface); color: var(--ink);
+    font-size: 15px; outline: none;
+  }
+  .add-form input:focus { border-color: var(--ink); background: var(--bg); }
+  .add-form button {
+    min-height: 44px; padding: 0 16px; border-radius: 10px;
+    border: 0; background: var(--ink); color: #fff;
+    font-size: 14px; font-weight: 700; cursor: pointer;
+  }
+
+  .list-head {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 13px; color: var(--muted); font-weight: 600; margin-bottom: 8px;
+  }
+  .list { display: flex; flex-direction: column; gap: 6px; }
+  .item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 10px; border-radius: 10px;
+    background: var(--surface); min-height: 44px;
+  }
+  .item.off { opacity: 0.42; }
+  .item-toggle {
+    flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px;
+    background: none; border: 0; color: var(--ink); text-align: left;
+    font-size: 15px; font-weight: 500; cursor: pointer; padding: 4px 0;
+  }
+  .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .item-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item.off .item-name { text-decoration: line-through; }
+  .del-btn {
+    min-width: 34px; height: 34px; border-radius: 8px;
+    border: 0; background: transparent; color: var(--muted);
+    font-size: 18px; line-height: 1; cursor: pointer;
+  }
+  .del-btn:active { color: var(--red); }
+
+  .history { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .hist-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .hist-chip {
+    font-size: 12px; padding: 5px 10px; border-radius: 999px;
+    background: var(--surface); color: var(--ink);
+  }
+  .empty { font-size: 13px; color: var(--muted); padding: 8px 0; }
+  .social-links {
+    margin: 0 0 16px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .social-link {
+    width: 100%; min-height: 46px; padding: 0 14px;
+    border-radius: 10px; border: 1px solid var(--line);
+    background: var(--surface); color: var(--ink);
+    text-decoration: none; font-size: 14px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .social-link:active { background: var(--line); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🎄 원판 돌리기</h1>
+    <div class="hdr-btns">
+      <button class="sound-btn" id="carolBtn" type="button">🎶 캐롤</button>
+      <button class="sound-btn" id="soundBtn" type="button">🔊 소리</button>
+    </div>
+  </header>
+  <audio id="carolAudio" src="carol.mp3" loop preload="auto"></audio>
+  <audio id="merryAudio" src="merry.mp3" preload="auto"></audio>
+
+  <div class="social-links">
+    <a class="social-link" href="https://www.youtube.com/@noir.chinese" target="_blank" rel="noopener">▶ 느와르 중국어 유튜브</a>
+    <a class="social-link" href="https://www.tiktok.com/@noir.chinese" target="_blank" rel="noopener">♪ 느와르 중국어 틱톡</a>
+  </div>
+
+  <div class="layout">
+    <section class="stage-box">
+      <div class="wheel-stage">
+        <div class="pointer" aria-hidden="true"></div>
+        <canvas id="wheel" width="800" height="800" aria-label="원판"></canvas>
+        <button class="hub" id="hubBtn" type="button">돌리기</button>
+      </div>
+      <button class="spin-btn" id="spinBtn" type="button">돌리기</button>
+      <div class="meta-row">
+        <label><input type="checkbox" id="autoExclude" /> 당첨 항목 자동 제외</label>
+        <span id="countInfo"></span>
+      </div>
+      <div class="result" id="resultBanner">
+        <div class="result-label">오늘의 선택</div>
+        <div class="result-text" id="resultText"></div>
+        <div class="result-actions">
+          <button class="btn-sm primary" id="donePickBtn" type="button">완료로 빼기</button>
+          <button class="btn-sm" id="spinAgainBtn" type="button">다시</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="side">
+      <div class="presets">
+        <button class="btn-sm" type="button" data-preset="todo">집콕·힐링</button>
+        <button class="btn-sm" type="button" data-preset="food">밖에서 즐기기</button>
+        <button class="btn-sm" type="button" data-preset="reset">전부 켜기</button>
+      </div>
+
+      <form class="add-form" id="addForm">
+        <input id="newItemInput" type="text" maxlength="24" placeholder="항목 추가" />
+        <button type="submit">추가</button>
+      </form>
+
+      <div class="list-head">
+        <span>항목</span>
+        <span id="activeCount"></span>
+      </div>
+      <div class="list" id="itemList"></div>
+
+      <div class="history">
+        <div class="list-head">
+          <span>최근 결과</span>
+          <button class="btn-sm" id="clearHistBtn" type="button" style="min-height:28px;font-size:12px;padding:0 10px;">비우기</button>
+        </div>
+        <div class="hist-chips" id="histChips"></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+(() => {
+  const PALETTE = [
+    "#d93848", "#1e8259", "#e0a93e"
+  ];
+  const PRESETS = {
+    todo: [
+      "케이크·와인 즐기기",
+      "천천히 강렬하게 정주행",
+      "따뜻한 카페 산책",
+      "고마운 사람에게 안부",
+      "맛있는 저녁 먹기",
+      "낮잠 푹 자기",
+      "좋아하는 노래 듣기",
+      "트리 야경 구경",
+      "느와르 중국어 좋아요 누르기",
+      "피클·뮤즈 연습하기",
+      "교회 가기"
+    ],
+    food: [
+      "트리 야경 산책",
+      "따뜻한 뱅쇼·라떼",
+      "서점·전시회 구경",
+      "혼영·극장 데이트",
+      "겨울 바다·한강 드라이브",
+      "맛있는 브런치"
+    ]
+  };
+
+  const K_IDS = "xmas_fun_ids";
+  const K_HIST = "xmas_fun_history";
+  const K_SOUND = "xmas_fun_sound";
+  const K_AUTO = "xmas_fun_auto";
+  const itemKey = (id) => "xmas_fun_item_" + id;
+
+  function loadIds() {
+    try {
+      const raw = localStorage.getItem(K_IDS);
+      if (raw) {
+        const arr = JSON.parse(raw);
+        if (Array.isArray(arr)) return arr;
+      }
+    } catch {}
+    return null;
+  }
+
+  function loadState() {
+    const ids = loadIds();
+    if (ids === null) {
+      return PRESETS.todo.map((text, idx) => ({ id: "t" + (idx + 1), text, active: true }));
+    }
+    const items = [];
+    for (const id of ids) {
+      try {
+        const raw = localStorage.getItem(itemKey(id));
+        if (raw) {
+          const obj = JSON.parse(raw);
+          if (obj && typeof obj.text === "string") {
+            items.push({ id, text: obj.text, active: obj.active !== false });
+          }
+        }
+      } catch {}
+    }
+    return items;
+  }
+
+  function saveAllItems() {
+    try {
+      localStorage.setItem(K_IDS, JSON.stringify(items.map(i => i.id)));
+      for (const it of items) {
+        localStorage.setItem(itemKey(it.id), JSON.stringify({ text: it.text, active: it.active }));
+      }
+    } catch {}
+  }
+
+  function saveOneItem(it) {
+    try {
+      localStorage.setItem(itemKey(it.id), JSON.stringify({ text: it.text, active: it.active }));
+    } catch {}
+  }
+
+  function loadHistory() {
+    try {
+      const raw = localStorage.getItem(K_HIST);
+      if (raw) {
+        const arr = JSON.parse(raw);
+        if (Array.isArray(arr)) return arr;
+      }
+    } catch {}
+    return [];
+  }
+
+  let items = loadState();
+  let history = loadHistory();
+  let soundOn = localStorage.getItem(K_SOUND) !== "0";
+  let autoExclude = localStorage.getItem(K_AUTO) === "1";
+
+  const wheel = document.getElementById("wheel");
+  const ctx = wheel.getContext("2d");
+  const spinBtn = document.getElementById("spinBtn");
+  const hubBtn = document.getElementById("hubBtn");
+  const soundBtn = document.getElementById("soundBtn");
+  const carolBtn = document.getElementById("carolBtn");
+  const carolAudio = document.getElementById("carolAudio");
+  const merryAudio = document.getElementById("merryAudio");
+  const autoBox = document.getElementById("autoExclude");
+  const itemList = document.getElementById("itemList");
+  const activeCount = document.getElementById("activeCount");
+  const countInfo = document.getElementById("countInfo");
+  const resultBanner = document.getElementById("resultBanner");
+  const resultText = document.getElementById("resultText");
+  const donePickBtn = document.getElementById("donePickBtn");
+  const spinAgainBtn = document.getElementById("spinAgainBtn");
+  const histChips = document.getElementById("histChips");
+  const clearHistBtn = document.getElementById("clearHistBtn");
+  const addForm = document.getElementById("addForm");
+  const newItemInput = document.getElementById("newItemInput");
+
+  autoBox.checked = autoExclude;
+  soundBtn.textContent = soundOn ? "🔊 소리" : "🔇 무음";
+
+  let angle = 0;
+  let spinning = false;
+  let lastPickedId = null;
+  let audioCtx = null;
+  let carolOn = false;
+  if (carolAudio) carolAudio.volume = 0.35;
+  if (merryAudio) merryAudio.volume = 0.9;
+
+  function playMerryVoice() {
+    if (!soundOn || !merryAudio) return;
+    try {
+      merryAudio.currentTime = 0;
+      const p = merryAudio.play();
+      if (p && p.catch) p.catch(() => {});
+    } catch {}
+  }
+
+  carolBtn.addEventListener("click", () => {
+    if (!carolAudio) return;
+    carolOn = !carolOn;
+    if (carolOn) {
+      carolBtn.classList.add("on");
+      carolBtn.textContent = "🎶 캐롤 ON";
+      const p = carolAudio.play();
+      if (p && p.catch) p.catch(() => {});
+    } else {
+      carolBtn.classList.remove("on");
+      carolBtn.textContent = "🎶 캐롤";
+      carolAudio.pause();
+    }
+  });
+
+  function ensureAudio() {
+    if (!soundOn) return null;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    } catch { return null; }
+  }
+
+  function playTick() {
+    const ac = ensureAudio();
+    if (!ac) return;
+    try {
+      const o = ac.createOscillator();
+      const g = ac.createGain();
+      o.type = "triangle";
+      o.frequency.setValueAtTime(760, ac.currentTime);
+      o.frequency.exponentialRampToValueAtTime(320, ac.currentTime + 0.03);
+      g.gain.setValueAtTime(0.08, ac.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.035);
+      o.connect(g).connect(ac.destination);
+      o.start(); o.stop(ac.currentTime + 0.04);
+    } catch {}
+  }
+
+  function playWin() {
+    const ac = ensureAudio();
+    if (!ac) return;
+    try {
+      [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+        const t = ac.currentTime + i * 0.08;
+        const o = ac.createOscillator();
+        const g = ac.createGain();
+        o.type = "sine";
+        o.frequency.setValueAtTime(freq, t);
+        g.gain.setValueAtTime(0.11, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
+        o.connect(g).connect(ac.destination);
+        o.start(t); o.stop(t + 0.35);
+      });
+    } catch {}
+  }
+
+  const getActive = () => items.filter(i => i.active);
+
+  function drawWheel() {
+    const W = wheel.width, H = wheel.height;
+    const cx = W / 2, cy = H / 2, R = W / 2 - 8;
+    ctx.clearRect(0, 0, W, H);
+
+    const active = getActive();
+    if (active.length === 0) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, Math.PI * 2);
+      ctx.fillStyle = "#f2f2f4";
+      ctx.fill();
+      ctx.fillStyle = "#6e6e77";
+      ctx.font = "700 32px Pretendard, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("항목을 켜 주세요", cx, cy);
+      return;
+    }
+
+    const slice = (Math.PI * 2) / active.length;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(angle);
+
+    active.forEach((it, idx) => {
+      const start = idx * slice - Math.PI / 2;
+      const end = start + slice;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, R, start, end);
+      ctx.closePath();
+      ctx.fillStyle = PALETTE[idx % PALETTE.length];
+      ctx.fill();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = "#ffffff";
+      ctx.stroke();
+
+      ctx.save();
+      ctx.rotate(start + slice / 2);
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#ffffff";
+      const label = it.text.length > 11 ? it.text.slice(0, 10) + "…" : it.text;
+      const fontSize = active.length <= 6 ? 34 : active.length <= 10 ? 28 : 22;
+      ctx.font = `700 ${fontSize}px Pretendard, sans-serif`;
+      ctx.fillText(label, R - 34, 0);
+      ctx.restore();
+    });
+    ctx.restore();
+  }
+
+  function renderList() {
+    itemList.innerHTML = "";
+    const active = getActive();
+    activeCount.textContent = `${active.length} / ${items.length}`;
+    countInfo.textContent = `${active.length}개`;
+    spinBtn.disabled = spinning || active.length < 1;
+
+    if (items.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "empty";
+      empty.textContent = "항목을 추가해 주세요.";
+      itemList.appendChild(empty);
+    } else {
+      items.forEach((it, idx) => {
+        const row = document.createElement("div");
+        row.className = "item" + (it.active ? "" : " off");
+
+        const tog = document.createElement("button");
+        tog.type = "button";
+        tog.className = "item-toggle";
+        const dot = document.createElement("span");
+        dot.className = "dot";
+        dot.style.background = it.active ? PALETTE[idx % PALETTE.length] : "#bbb";
+        const name = document.createElement("span");
+        name.className = "item-name";
+        name.textContent = it.text;
+        tog.append(dot, name);
+        tog.addEventListener("click", () => {
+          it.active = !it.active;
+          saveOneItem(it);
+          renderList();
+          drawWheel();
+        });
+
+        const del = document.createElement("button");
+        del.type = "button";
+        del.className = "del-btn";
+        del.textContent = "×";
+        del.setAttribute("aria-label", it.text + " 삭제");
+        del.addEventListener("click", () => {
+          items = items.filter(x => x.id !== it.id);
+          try {
+            localStorage.removeItem(itemKey(it.id));
+            localStorage.setItem(K_IDS, JSON.stringify(items.map(i => i.id)));
+          } catch {}
+          renderList();
+          drawWheel();
+        });
+
+        row.append(tog, del);
+        itemList.appendChild(row);
+      });
+    }
+
+    histChips.innerHTML = "";
+    if (history.length === 0) {
+      const empty = document.createElement("span");
+      empty.className = "empty";
+      empty.textContent = "기록 없음";
+      histChips.appendChild(empty);
+    } else {
+      history.slice(0, 8).forEach(h => {
+        const c = document.createElement("span");
+        c.className = "hist-chip";
+        c.textContent = h;
+        histChips.appendChild(c);
+      });
+    }
+  }
+
+  function spin() {
+    const active = getActive();
+    if (spinning || active.length === 0) return;
+    ensureAudio();
+    spinning = true;
+    spinBtn.disabled = true;
+    resultBanner.classList.remove("show");
+
+    const n = active.length;
+    const slice = (Math.PI * 2) / n;
+    const winIdx = Math.floor(Math.random() * n);
+    const chosen = active[winIdx];
+
+    const targetMod = (Math.PI * 2 - (winIdx * slice + slice / 2)) % (Math.PI * 2);
+    const extraTurns = (5 + Math.floor(Math.random() * 3)) * Math.PI * 2;
+    const jitter = (Math.random() - 0.5) * slice * 0.65;
+    const currentMod = ((angle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+    let delta = targetMod - currentMod;
+    if (delta < 0) delta += Math.PI * 2;
+    const startAngle = angle;
+    const totalDelta = extraTurns + delta + jitter;
+
+    const duration = 3200 + Math.floor(Math.random() * 500);
+    const startTime = performance.now();
+    let lastSliceIdx = -1;
+
+    function frame(now) {
+      const t = Math.min(1, (now - startTime) / duration);
+      const ease = 1 - Math.pow(1 - t, 3.6);
+      angle = startAngle + totalDelta * ease;
+      drawWheel();
+
+      const norm = ((-angle) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+      const curIdx = Math.floor(norm / slice) % n;
+      if (curIdx !== lastSliceIdx) {
+        lastSliceIdx = curIdx;
+        if (t < 0.96) playTick();
+      }
+
+      if (t < 1) {
+        requestAnimationFrame(frame);
+      } else {
+        spinning = false;
+        lastPickedId = chosen.id;
+        resultText.textContent = chosen.text;
+        resultBanner.classList.add("show");
+        playWin();
+        setTimeout(playMerryVoice, 260);
+
+        history.unshift(chosen.text);
+        history = history.slice(0, 12);
+        try { localStorage.setItem(K_HIST, JSON.stringify(history)); } catch {}
+
+        if (autoExclude && active.length > 1) {
+          chosen.active = false;
+          saveOneItem(chosen);
+          drawWheel();
+        }
+        renderList();
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+
+  spinBtn.addEventListener("click", spin);
+  hubBtn.addEventListener("click", spin);
+  wheel.addEventListener("click", spin);
+  spinAgainBtn.addEventListener("click", spin);
+
+  donePickBtn.addEventListener("click", () => {
+    if (!lastPickedId) return;
+    const found = items.find(i => i.id === lastPickedId);
+    if (found) {
+      found.active = false;
+      saveOneItem(found);
+      resultBanner.classList.remove("show");
+      renderList();
+      drawWheel();
+    }
+  });
+
+  soundBtn.addEventListener("click", () => {
+    soundOn = !soundOn;
+    try { localStorage.setItem(K_SOUND, soundOn ? "1" : "0"); } catch {}
+    soundBtn.textContent = soundOn ? "🔊 소리" : "🔇 무음";
+    if (soundOn) playTick();
+  });
+
+  autoBox.addEventListener("change", () => {
+    autoExclude = autoBox.checked;
+    try { localStorage.setItem(K_AUTO, autoExclude ? "1" : "0"); } catch {}
+  });
+
+  addForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const val = newItemInput.value.trim();
+    if (!val) return;
+    const id = "u" + Date.now().toString(36) + Math.floor(Math.random() * 99);
+    items.push({ id, text: val, active: true });
+    saveAllItems();
+    newItemInput.value = "";
+    renderList();
+    drawWheel();
+  });
+
+  clearHistBtn.addEventListener("click", () => {
+    history = [];
+    try { localStorage.setItem(K_HIST, JSON.stringify(history)); } catch {}
+    renderList();
+  });
+
+  document.querySelectorAll("[data-preset]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const p = btn.getAttribute("data-preset");
+      if (p === "reset") {
+        items.forEach(i => { i.active = true; });
+        saveAllItems();
+      } else if (PRESETS[p]) {
+        items.forEach(i => { try { localStorage.removeItem(itemKey(i.id)); } catch {} });
+        items = PRESETS[p].map((text, idx) => ({ id: p + (idx + 1) + "_" + Date.now().toString(36).slice(-3), text, active: true }));
+        saveAllItems();
+      }
+      resultBanner.classList.remove("show");
+      renderList();
+      drawWheel();
+    });
+  });
+
+  renderList();
+  drawWheel();
+})();
+</script>
+</body>
+</html>
